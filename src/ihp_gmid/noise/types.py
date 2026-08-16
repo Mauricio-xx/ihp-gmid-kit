@@ -45,19 +45,48 @@ class DeviceOperatingPoint:
         value = physics.svg_density(self.sid, self.sfl, self.gm, frequency, ef=self.ef)
         return float(np.asarray(value).reshape(-1)[0])
 
-    def as_contributor(self, name: Optional[str] = None) -> "DeviceOperatingPoint":
-        if name is None or name == self.name:
-            return self
-        return DeviceOperatingPoint(
-            name=name,
-            length=self.length,
-            width=self.width,
-            width_ref=self.width_ref,
-            gm=self.gm,
-            drain_current=self.drain_current,
-            sid=self.sid,
-            sfl=self.sfl,
-            temperature_k=self.temperature_k,
-            gmid=self.gmid,
-            ef=self.ef,
-        )
+    def as_contributor(self, name: Optional[str] = None, h: float = 1.0) -> "Contributor":
+        """Wrap this point as a topology contributor. h is I_out / i_n."""
+        device = self
+        if name is not None and name != self.name:
+            device = DeviceOperatingPoint(
+                name=name,
+                length=self.length,
+                width=self.width,
+                width_ref=self.width_ref,
+                gm=self.gm,
+                drain_current=self.drain_current,
+                sid=self.sid,
+                sfl=self.sfl,
+                temperature_k=self.temperature_k,
+                gmid=self.gmid,
+                ef=self.ef,
+            )
+        return Contributor(device, h)
+
+
+@dataclass(frozen=True)
+class Contributor:
+    """Device plus current-noise transfer to the referred output node.
+
+    H = I_out / i_n,k. Output Sid is H^2 * Sid_k. Default 1: the drain
+    current appears fully at the summing node (CS, active load). A
+    telescopic cascode is typically ~1/(gm ro). H is not a device FoM.
+    """
+
+    device: DeviceOperatingPoint
+    h: float = 1.0
+
+    def __post_init__(self) -> None:
+        h = float(self.h)
+        if not np.isfinite(h):
+            raise ValueError(f"transfer h must be finite, got {self.h!r}")
+        object.__setattr__(self, "h", h)
+
+    @property
+    def name(self) -> str:
+        return self.device.name
+
+    @property
+    def h2(self) -> float:
+        return self.h * self.h

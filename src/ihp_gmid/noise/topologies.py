@@ -42,7 +42,10 @@ def cs_active_load(input_op: DeviceOperatingPoint, load_op: DeviceOperatingPoint
         [input_op.as_contributor("Min"), load_op.as_contributor("Mload")],
         "Min",
         name="cs_active_load",
-        notes=["Cascodes omitted. Add them as extra contributors if gm*ro is not large."],
+        notes=[
+            "Min and Mload use H=1 (full Sid at the output node).",
+            "A cascode is H≈1/(gm*ro), not H=1. Pass Contributor(h=) or assemble(transfer=).",
+        ],
     )
 
 

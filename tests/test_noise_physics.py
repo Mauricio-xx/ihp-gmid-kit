@@ -9,6 +9,7 @@ import numpy as np
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src")))
 
 from ihp_gmid.noise import physics
+from ihp_gmid.noise.topology import assemble
 from ihp_gmid.noise.types import DeviceOperatingPoint
 from ihp_gmid.noise.topologies import cs_active_load, cs_ideal_load
 
@@ -83,6 +84,52 @@ class TopologyTests(unittest.TestCase):
         self.assertIn("nef", report)
         self.assertIn("contributors", report)
         self.assertEqual(report["contributors"][0]["name"], "Min")
+        self.assertEqual(report["contributors"][0]["h"], 1.0)
+
+    def test_default_transfer_is_one(self):
+        inp = _point("Min", 2e-4, 4e-24, 1e-16)
+        load = _point("Mload", 1e-4, 3e-24, 2e-16)
+        topo = assemble([inp, load], "Min")
+        self.assertEqual(topo.transfer("Min"), 1.0)
+        self.assertEqual(topo.transfer("Mload"), 1.0)
+        unweighted = (inp.gamma * inp.gm + load.gamma * load.gm) / (inp.gamma * inp.gm)
+        self.assertAlmostEqual(topo.nef, unweighted, places=12)
+
+    def test_h_weights_nef_svg_and_rms(self):
+        inp = _point("Min", 2e-4, 4e-24, 1e-16)
+        casc = _point("Mc", 4e-4, 8e-24, 4e-16)
+        h_c = 0.05
+        topo = assemble(
+            [inp.as_contributor("Min"), casc.as_contributor("Mc", h=h_c)],
+            "Min",
+        )
+        expected_nef = (inp.gamma * inp.gm + h_c**2 * casc.gamma * casc.gm) / (
+            inp.gamma * inp.gm
+        )
+        expected_svg = (inp.sid + h_c**2 * casc.sid) / (inp.gm**2)
+        self.assertAlmostEqual(topo.nef, expected_nef, places=12)
+        self.assertAlmostEqual(topo.svg_th, expected_svg, places=16)
+        self.assertAlmostEqual(topo.svg(1e6), (inp.sid + inp.sfl / 1e6 + h_c**2 * (casc.sid + casc.sfl / 1e6)) / (inp.gm**2), places=16)
+        via_map = assemble([inp, casc], "Min", transfer={"Mc": h_c})
+        self.assertAlmostEqual(via_map.nef, expected_nef, places=12)
+        self.assertAlmostEqual(via_map.vn_rms(1.0, 1e6), topo.vn_rms(1.0, 1e6), places=16)
+
+    def test_h_zero_drops_device(self):
+        inp = _point("Min", 2e-4, 4e-24, 1e-16)
+        load = _point("Mload", 1e-4, 3e-24, 2e-16)
+        muted = assemble([inp, load], "Min", transfer={"Mload": 0.0})
+        self.assertAlmostEqual(muted.nef, 1.0, places=12)
+        self.assertAlmostEqual(muted.svg_th, cs_ideal_load(inp).svg_th, places=16)
+
+    def test_unknown_transfer_name_raises(self):
+        inp = _point("Min", 2e-4, 4e-24, 1e-16)
+        with self.assertRaises(ValueError):
+            assemble([inp], "Min", transfer={"Mx": 0.1})
+
+    def test_nonfinite_h_raises(self):
+        inp = _point("Min", 2e-4, 4e-24, 1e-16)
+        with self.assertRaises(ValueError):
+            inp.as_contributor("Min", h=float("nan"))
 
 
 if __name__ == "__main__":
