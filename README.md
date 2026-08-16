@@ -5,7 +5,8 @@ Analog IC design toolkit using the gm/ID methodology for the **IHP SG13G2 130nm 
 ## Features
 
 - **Lookup table generator** with comprehensive sweep coverage (76 lengths, 13 VBS points)
-- **Design charts generator** for the 4 fundamental gm/ID plots
+- **Design charts generator** for the gm/ID plots (fT, gain, ID/W, gm/W, plus γ and f_co when the LUT has noise)
+- **Noise layer** (PSP `sid`/`sfl` → γ, f_co, Svg) reusable across analog blocks, not wired to one topology
 - **Interactive tutorials** (Jupyter notebooks in English and Spanish)
 - **Portable & self-contained** - includes vendorized mosplot library
 - **Color-blind friendly** plots using Tol Bright palette
@@ -118,7 +119,15 @@ This generates the 4 fundamental gm/ID charts:
 | VBS | 0 to 1.2V | 100mV | 13 |
 | Length | 0.13 to 9.88 um | 130nm | 76 |
 
-Saved parameters: id, gm, gds, vth, vdsat, cgg, cgs, cgd (enables fT calculation).
+Saved parameters: id, gm, gds, vth, vdsat, cgg, cgs, cgd, sid, sfl.
+
+`sid`/`sfl` are PSP operating-point drain-current noise (white and 1 Hz flicker). They are not a frequency LUT. Device FoMs and topology NEF live in `src/ihp_gmid/noise/`.
+
+```bash
+# Gate: sid/sfl must match .noise before regenerating tables
+python src/ihp_gmid/validate_noise.py
+python src/ihp_gmid/validate_noise.py --model sg13_lv_pmos
+```
 
 ## IHP SG13G2 PDK Notes
 

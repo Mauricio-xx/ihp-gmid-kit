@@ -116,6 +116,51 @@ def generate_gm_density_chart(mos: Mosfet, mos_type: str, output_dir: str) -> st
     return filepath
 
 
+def _attach_noise(mos: Mosfet):
+    try:
+        from .noise import attach_noise_expressions
+    except ImportError:
+        from noise import attach_noise_expressions
+    return attach_noise_expressions(mos)
+
+
+def generate_gamma_chart(mos: Mosfet, mos_type: str, output_dir: str) -> str:
+    """Thermal excess factor vs gm/ID."""
+    _attach_noise(mos)
+    filename = f"{mos_type}_gamma_vs_gmid.png"
+    filepath = os.path.join(output_dir, filename)
+    mos.plot_by_expression(
+        x_expression=mos.gmid_expression,
+        y_expression=mos.gamma_expression,
+        filtered_values=mos.length,
+        x_limit=(5, 25),
+        y_limit=(0.3, 3.0),
+        legend_placement="right",
+        fig_size=(10, 6),
+        save_fig=filepath,
+    )
+    return filepath
+
+
+def generate_fco_chart(mos: Mosfet, mos_type: str, output_dir: str) -> str:
+    """Flicker corner vs gm/ID."""
+    _attach_noise(mos)
+    filename = f"{mos_type}_fco_vs_gmid.png"
+    filepath = os.path.join(output_dir, filename)
+    mos.plot_by_expression(
+        x_expression=mos.gmid_expression,
+        y_expression=mos.fco_expression,
+        filtered_values=mos.length,
+        x_limit=(5, 25),
+        y_scale="log",
+        y_eng_format=True,
+        legend_placement="right",
+        fig_size=(10, 6),
+        save_fig=filepath,
+    )
+    return filepath
+
+
 def generate_design_charts(mos: Mosfet, mos_type: str, output_dir: str) -> dict:
     """
     Generate all 4 fundamental design charts for a transistor.
@@ -141,19 +186,28 @@ def generate_design_charts(mos: Mosfet, mos_type: str, output_dir: str) -> dict:
 
     # 1. Transit Frequency
     results['ft'] = generate_ft_chart(mos, mos_type, output_dir)
-    print(f"  [1/4] fT vs gm/ID: {os.path.basename(results['ft'])}")
+    print(f"  [1/6] fT vs gm/ID: {os.path.basename(results['ft'])}")
 
     # 2. Intrinsic Gain
     results['gain'] = generate_gain_chart(mos, mos_type, output_dir)
-    print(f"  [2/4] Gain vs gm/ID: {os.path.basename(results['gain'])}")
+    print(f"  [2/6] Gain vs gm/ID: {os.path.basename(results['gain'])}")
 
     # 3. Current Density
     results['id_w'] = generate_current_density_chart(mos, mos_type, output_dir)
-    print(f"  [3/4] ID/W vs gm/ID: {os.path.basename(results['id_w'])}")
+    print(f"  [3/6] ID/W vs gm/ID: {os.path.basename(results['id_w'])}")
 
     # 4. Transconductance Density
     results['gm_w'] = generate_gm_density_chart(mos, mos_type, output_dir)
-    print(f"  [4/4] gm/W vs gm/ID: {os.path.basename(results['gm_w'])}")
+    print(f"  [4/6] gm/W vs gm/ID: {os.path.basename(results['gm_w'])}")
+
+    if "sid" in mos.parameters and "sfl" in mos.parameters:
+        results["gamma"] = generate_gamma_chart(mos, mos_type, output_dir)
+        print(f"  [5/6] gamma vs gm/ID: {os.path.basename(results['gamma'])}")
+        results["fco"] = generate_fco_chart(mos, mos_type, output_dir)
+        print(f"  [6/6] f_co vs gm/ID: {os.path.basename(results['fco'])}")
+    else:
+        print("  [5/6] skip gamma (LUT has no sid/sfl)")
+        print("  [6/6] skip f_co (LUT has no sid/sfl)")
 
     return results
 

@@ -16,6 +16,7 @@ import os
 
 # Prioritize vendorized mosplot over system installation
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'vendor')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'src')))
 
 import argparse
 from pathlib import Path
@@ -25,6 +26,9 @@ import matplotlib.pyplot as plt
 
 from mosplot.plot import Mosfet, Expression, load_lookup_table
 from mosplot.plot.util import evaluate_expression
+
+from ihp_gmid.noise import DeviceNoise, cs_ideal_load
+from ihp_gmid.noise.spice import DeviceBias, device_current_noise_netlist
 
 
 # =============================================================================
@@ -230,7 +234,9 @@ def calculate_dimensions(specs: DesignSpecs, op: dict) -> dict:
         dict: Calculated dimensions
     """
     # gm required for bandwidth: BW = gm / (2*pi*CL)
-    gm_required = 2 * np.pi * specs.BW_MIN * specs.CL
+    gm_bw = 2 * np.pi * specs.BW_MIN * specs.CL
+    gm_floor = op.get("gm_floor")
+    gm_required = gm_bw if gm_floor is None else max(gm_bw, float(gm_floor))
 
     # ID from gm/ID
     id_required = gm_required / op['gmid']
@@ -255,6 +261,68 @@ def calculate_dimensions(specs: DesignSpecs, op: dict) -> dict:
         'L': op['L'],
         'VGS': op['VGS']
     }
+
+
+def table_noise_refs(nmos: Mosfet, op: dict):
+    """Raw sid/sfl/gm/id at the LUT width for the selected (L, VGS) index."""
+    if "sid" not in nmos.parameters or "sfl" not in nmos.parameters:
+        return None
+    row = op["L_idx"]
+    col = op["vgs_idx"]
+    return {
+        "sid": float(nmos.extracted_table["sid"][row, col]),
+        "sfl": float(nmos.extracted_table["sfl"][row, col]),
+        "gm": float(nmos.extracted_table["gm"][row, col]),
+        "id": float(abs(nmos.extracted_table["id"][row, col])),
+    }
+
+
+def evaluate_cs_noise(nmos: Mosfet, op: dict, design: dict, f3db: float):
+    """CS + ideal load through the shared topology API."""
+    refs = table_noise_refs(nmos, op)
+    if refs is None:
+        return None
+    device = DeviceNoise(nmos, name="Min")
+    point = device.from_raw(
+        gm_ref=refs["gm"],
+        drain_current_ref=refs["id"],
+        sid_ref=refs["sid"],
+        sfl_ref=refs["sfl"],
+        width=design["w_required"],
+        length=op["L"],
+        name="Min",
+    )
+    topo = cs_ideal_load(point)
+    report = topo.report(frequencies=(1.0, 1e3, f3db))
+    report["vn_rms_thermal"] = topo.vn_rms_thermal_first_order(f3db)
+    report["vn_rms_1_to_f3db"] = topo.vn_rms(1.0, f3db)
+    report["svg_th_nv"] = np.sqrt(topo.svg_th) * 1e9
+    report["topology"] = topo
+    report["device_point"] = point
+    return report
+
+
+def apply_irn_spec(nmos: Mosfet, op: dict, specs: DesignSpecs, irn_nv: float) -> dict:
+    """Raise gm if the white IRN spec is tighter than the BW gm."""
+    refs = table_noise_refs(nmos, op)
+    if refs is None:
+        raise RuntimeError("Cannot apply --irn-nv: LUT has no sid/sfl. Regenerate tables.")
+    device = DeviceNoise(nmos)
+    probe = device.from_raw(
+        gm_ref=refs["gm"],
+        drain_current_ref=refs["id"],
+        sid_ref=refs["sid"],
+        sfl_ref=refs["sfl"],
+        width=device.width_ref,
+        length=op["L"],
+    )
+    topo = cs_ideal_load(probe)
+    svg_spec = (irn_nv * 1e-9) ** 2
+    gm_noise = topo.gm_for_thermal_density(svg_spec)
+    resized = dict(op)
+    resized["gm_floor"] = gm_noise
+    resized["irn_nv"] = irn_nv
+    return resized
 
 
 # =============================================================================
@@ -545,11 +613,29 @@ echo "======================================"
     return output_path
 
 
+def generate_noise_netlist(design: dict, output_path: str, pdk_root: str = None) -> str:
+    """Sized-device .noise deck. Same CCVS setup as the device gate."""
+    netlist = device_current_noise_netlist(
+        DeviceBias(
+            model="sg13_lv_nmos",
+            width=design["w_required"],
+            length=design["L"],
+            vgs=design["VGS"],
+            vds=DesignSpecs.VDS_OP,
+        ),
+        pdk_root=pdk_root,
+        write_spectrum=False,
+    )
+    with open(output_path, "w") as handle:
+        handle.write(netlist)
+    return output_path
+
+
 # =============================================================================
 # Main Design Flow
 # =============================================================================
 
-def run_design(data_dir: str, output_dir: str, target_gmid: float = 10.0) -> dict:
+def run_design(data_dir: str, output_dir: str, target_gmid: float = 10.0, irn_nv: float = None) -> dict:
     """
     Execute the complete gm/ID design flow.
 
@@ -593,11 +679,24 @@ def run_design(data_dir: str, output_dir: str, target_gmid: float = 10.0) -> dic
     # Step 4: Calculate dimensions
     print("\n[4/6] Calculating transistor dimensions...")
     specs = DesignSpecs()
+    if irn_nv is not None:
+        op = apply_irn_spec(nmos, op, specs, irn_nv)
+        print(f"  IRN spec {irn_nv:.2f} nV/sqrtHz -> gm_floor = {op['gm_floor']*1e6:.2f} uS")
     design = calculate_dimensions(specs, op)
     print(f"  Required gm = {design['gm_required']*1e6:.2f} uS (for BW = {specs.BW_MIN/1e6:.0f} MHz)")
     print(f"  Required ID = {design['id_required']*1e6:.2f} uA")
     print(f"  Required W = {design['w_required']*1e6:.2f} um")
     print(f"  fT margin = {design['ft_margin']:.1f}x (fT/BW)")
+
+    noise_report = evaluate_cs_noise(nmos, op, design, specs.BW_MIN)
+    if noise_report is None:
+        print("  Noise: LUT has no sid/sfl (regenerate tables).")
+    else:
+        print(f"  gamma = {noise_report['gamma_input']:.3f}")
+        print(f"  f_co = {noise_report['fco_input']/1e6:.2f} MHz")
+        print(f"  Svg_th = {noise_report['svg_th_nv']:.2f} nV/sqrtHz")
+        print(f"  vn,rms (thermal, pi/2 * BW) = {noise_report['vn_rms_thermal']*1e6:.3f} uV")
+        print(f"  vn,rms (1 Hz to BW) = {noise_report['vn_rms_1_to_f3db']*1e6:.3f} uV")
 
     # Step 5: Generate plots
     print("\n[5/6] Generating design space plots (color-blind friendly)...")
@@ -622,6 +721,10 @@ def run_design(data_dir: str, output_dir: str, target_gmid: float = 10.0) -> dic
     netlist_path = os.path.join(os.path.dirname(output_dir), "cs_amp_op.cir")
     generate_ngspice_netlist(design, netlist_path)
     print(f"  {os.path.basename(netlist_path)}")
+    noise_netlist_path = os.path.join(os.path.dirname(output_dir), "cs_amp_noise.cir")
+    if noise_report is not None:
+        generate_noise_netlist(design, noise_netlist_path)
+        print(f"  {os.path.basename(noise_netlist_path)}")
 
     # Summary
     print("\n" + "=" * 60)
@@ -644,7 +747,9 @@ def run_design(data_dir: str, output_dir: str, target_gmid: float = 10.0) -> dic
         'operating_point': op,
         'design': design,
         'plots': plots,
-        'netlist': netlist_path
+        'netlist': netlist_path,
+        'noise': noise_report,
+        'noise_netlist': noise_netlist_path if noise_report is not None else None,
     }
 
 
@@ -671,6 +776,10 @@ Examples:
         "--gmid", type=float, default=10.0,
         help="Target gm/ID operating point in S/A (default: 10.0)"
     )
+    parser.add_argument(
+        "--irn-nv", type=float, default=None,
+        help="Optional white input-referred density spec in nV/sqrtHz"
+    )
     args = parser.parse_args()
 
     # Resolve paths
@@ -679,7 +788,7 @@ Examples:
     output_dir = script_dir / args.output_dir if not os.path.isabs(args.output_dir) else Path(args.output_dir)
 
     try:
-        results = run_design(str(data_dir), str(output_dir), args.gmid)
+        results = run_design(str(data_dir), str(output_dir), args.gmid, irn_nv=args.irn_nv)
         print("\nDesign completed successfully!")
         print(f"\nTo verify with ngspice, run:")
         print(f"  ngspice {results['netlist']}")

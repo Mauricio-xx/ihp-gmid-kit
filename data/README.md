@@ -44,3 +44,6 @@ Generation takes approximately 10-15 minutes with 4 parallel processes.
 - vth (threshold voltage)
 - vdsat (saturation voltage)
 - cgg, cgs, cgd (gate capacitances for fT calculation)
+- sid (white drain-current noise, A^2/Hz)
+- sfl (flicker drain-current noise at 1 Hz, A^2/Hz)
+- temperature_c / temperature_k (needed for γ)

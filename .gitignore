@@ -1,3 +1,6 @@
+# Session continuity (local only)
+SESSION_LOG.md
+
 # Generated plots (regenerable)
 tutorials/*/plots/
 src/ihp_gmid/design_charts/

@@ -96,6 +96,18 @@ def generate_charts(mos: Mosfet, mos_type: str, output_dir: str):
     )
     print(f"  {mos_type}_gm_w_vs_gmid.png")
 
+    if "sid" in mos.parameters and "sfl" in mos.parameters:
+        import sys as _sys
+        _src = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src"))
+        if _src not in _sys.path:
+            _sys.path.insert(0, _src)
+        from ihp_gmid.design_charts import generate_fco_chart, generate_gamma_chart
+
+        generate_gamma_chart(mos, mos_type, output_dir)
+        print(f"  {mos_type}_gamma_vs_gmid.png")
+        generate_fco_chart(mos, mos_type, output_dir)
+        print(f"  {mos_type}_fco_vs_gmid.png")
+
 
 def main():
     script_dir = Path(__file__).parent

@@ -26,7 +26,7 @@ The **gm/ID methodology** is a powerful approach for analog circuit design that:
 - Enables systematic trade-offs between gain, speed, and power consumption
 - Uses technology-specific lookup tables for accurate sizing
 
-This tutorial designs a **Common Source (CS) amplifier** using NMOS transistors from the IHP SG13G2 process.
+This tutorial designs a **Common Source (CS) amplifier** using NMOS transistors from the IHP SG13G2 process. Noise uses the shared `ihp_gmid.noise` API (`cs_ideal_load`). A MOS load is `cs_active_load`; new blocks register the same way.
 
 ---
 
