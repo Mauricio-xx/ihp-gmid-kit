@@ -76,12 +76,14 @@ def create_nmos_simulator(pdk_root: str) -> NgspiceSimulator:
         parameters_to_save=[
             "id",      # Drain current
             "gm",      # Transconductance
+            "gmbs",    # Body transconductance (S), PSP [gmb]
             "gds",     # Output conductance
             "vth",     # Threshold voltage
             "vdsat",   # Saturation voltage
             "cgg",     # Gate capacitance
             "cgs",     # Gate-source capacitance
             "cgd",     # Gate-drain capacitance
+            "cdd",     # Drain self-capacitance (F), PSP [cdd]
             "sid",     # White drain-current noise (A^2/Hz), PSP [sid]
             "sfl",     # Flicker drain-current noise at 1 Hz (A^2/Hz), PSP [sfl]
         ]
@@ -119,12 +121,14 @@ def create_pmos_simulator(pdk_root: str) -> NgspiceSimulator:
         parameters_to_save=[
             "id",      # Drain current
             "gm",      # Transconductance
+            "gmbs",    # Body transconductance (S), PSP [gmb]
             "gds",     # Output conductance
             "vth",     # Threshold voltage
             "vdsat",   # Saturation voltage
             "cgg",     # Gate capacitance
             "cgs",     # Gate-source capacitance
             "cgd",     # Gate-drain capacitance
+            "cdd",     # Drain self-capacitance (F), PSP [cdd]
             "sid",     # White drain-current noise (A^2/Hz), PSP [sid]
             "sfl",     # Flicker drain-current noise at 1 Hz (A^2/Hz), PSP [sfl]
         ]

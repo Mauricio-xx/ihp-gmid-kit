@@ -119,7 +119,7 @@ This generates the 4 fundamental gm/ID charts:
 | VBS | 0 to 1.2V | 100mV | 13 |
 | Length | 0.13 to 9.88 um | 130nm | 76 |
 
-Saved parameters: id, gm, gds, vth, vdsat, cgg, cgs, cgd, sid, sfl.
+Saved parameters: id, gm, gmbs, gds, vth, vdsat, cgg, cgs, cgd, cdd, sid, sfl.
 
 `sid`/`sfl` are PSP operating-point drain-current noise (white and 1 Hz flicker). They are not a frequency LUT. Device FoMs and topology NEF live in `src/ihp_gmid/noise/`.
 

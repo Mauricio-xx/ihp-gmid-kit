@@ -17,7 +17,7 @@ Sweep configuration:
 - VGS: 10mV resolution (finer than typical 100mV)
 - VDS: 50mV resolution
 - VBS: 100mV resolution (13 points)
-- Includes capacitances (cgg, cgs, cgd) for fT calculation
+- Includes capacitances (cgg, cgs, cgd, cdd) and gmbs for poles and body effect
 """
 
 import sys

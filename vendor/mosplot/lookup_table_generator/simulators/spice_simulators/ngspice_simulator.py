@@ -70,7 +70,8 @@ class NgspiceSimulator(BaseSimulator):
             "vdsat":  [f"save @{symbol}[vdsat]",  f"v(@{symbol}[vdsat])"],
             "vdssat": [f"save @{symbol}[vdssat]", f"v(@{symbol}[vdssat])"],
             "gm":     [f"save @{symbol}[gm]",     f"@{symbol}[gm]"],
-            "gmbs":   [f"save @{symbol}[gmbs]",   f"@{symbol}[gmbs]"],
+            # PSP/ngspice name is gmb. LUT key stays gmbs (mosplot).
+            "gmbs":   [f"save @{symbol}[gmb]",    f"@{symbol}[gmb]"],
             "gds":    [f"save @{symbol}[gds]",    f"@{symbol}[gds]"],
             "cgg":    [f"save @{symbol}[cgg]",    f"@{symbol}[cgg]"],
             "cgs":    [f"save @{symbol}[cgs]",    f"@{symbol}[cgs]"],
