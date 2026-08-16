@@ -60,7 +60,16 @@ def create_nmos_simulator(pdk_root: str) -> NgspiceSimulator:
         # IHP uses subcircuit sg13_lv_nmos with internal MOSFET Nsg13_lv_nmos
         mos_spice_symbols=("x1", "n.x1.nsg13_lv_nmos"),
         device_parameters={
-            "w": 10e-6,
+            # Reference FINGER width. The LUT stores per-unit-width densities
+            # taken from this single finger; a device of total width W is
+            # realized as ng = round(W / w) fingers of this width, which
+            # reproduces the density EXACTLY (ng scaling is bit-exact in
+            # PSP103). A 1 um finger (was 10 um) makes the low-current design
+            # space fingerable: at a fixed gate bias in moderate inversion the
+            # per-unit-width current of a SINGLE finger varies ~2.8x over
+            # 1.65..33 um, so a 10 um reference could not describe sub-10 um
+            # widths. See docs/width-accuracy.md.
+            "w": 1e-6,
             "ng": 1,
             "m": 1
         },
@@ -94,7 +103,16 @@ def create_pmos_simulator(pdk_root: str) -> NgspiceSimulator:
         # IHP uses subcircuit sg13_lv_pmos with internal MOSFET Nsg13_lv_pmos
         mos_spice_symbols=("x1", "n.x1.nsg13_lv_pmos"),
         device_parameters={
-            "w": 10e-6,
+            # Reference FINGER width. The LUT stores per-unit-width densities
+            # taken from this single finger; a device of total width W is
+            # realized as ng = round(W / w) fingers of this width, which
+            # reproduces the density EXACTLY (ng scaling is bit-exact in
+            # PSP103). A 1 um finger (was 10 um) makes the low-current design
+            # space fingerable: at a fixed gate bias in moderate inversion the
+            # per-unit-width current of a SINGLE finger varies ~2.8x over
+            # 1.65..33 um, so a 10 um reference could not describe sub-10 um
+            # widths. See docs/width-accuracy.md.
+            "w": 1e-6,
             "ng": 1,
             "m": 1
         },
