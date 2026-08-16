@@ -6,3 +6,4 @@ __version__ = "1.0.0"
 from . import sweep_config
 from . import lookup_generator
 from . import design_charts
+from . import noise
