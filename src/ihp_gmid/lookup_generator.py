@@ -73,6 +73,8 @@ def create_nmos_simulator(pdk_root: str) -> NgspiceSimulator:
             "cgg",     # Gate capacitance
             "cgs",     # Gate-source capacitance
             "cgd",     # Gate-drain capacitance
+            "sid",     # White drain-current noise (A^2/Hz), PSP [sid]
+            "sfl",     # Flicker drain-current noise at 1 Hz (A^2/Hz), PSP [sfl]
         ]
     )
 
@@ -105,11 +107,17 @@ def create_pmos_simulator(pdk_root: str) -> NgspiceSimulator:
             "cgg",     # Gate capacitance
             "cgs",     # Gate-source capacitance
             "cgd",     # Gate-drain capacitance
+            "sid",     # White drain-current noise (A^2/Hz), PSP [sid]
+            "sfl",     # Flicker drain-current noise at 1 Hz (A^2/Hz), PSP [sfl]
         ]
     )
 
 
-def generate_lookup_tables(output_dir: str = "../../data", n_process: int = 4):
+def generate_lookup_tables(
+    output_dir: str = "../../data",
+    n_process: int = 4,
+    devices: str = "both",
+):
     """
     Generate lookup tables for IHP SG13G2 NMOS and PMOS.
 
@@ -131,47 +139,52 @@ def generate_lookup_tables(output_dir: str = "../../data", n_process: int = 4):
             "Please verify PDK_ROOT is set correctly."
         )
 
+    if devices not in ("nmos", "pmos", "both"):
+        raise ValueError("devices must be 'nmos', 'pmos', or 'both'")
+
+    os.makedirs(output_dir, exist_ok=True)
+
     print("=" * 60)
     print("IHP SG13G2 Lookup Table Generator")
     print("=" * 60)
 
-    # Generate NMOS lookup table
-    print("\n[1/2] Generating NMOS lookup table...")
-    nmos_simulator = create_nmos_simulator(pdk_root)
+    outputs = []
 
-    nmos_generator = LookupTableGenerator(
-        description="IHP SG13G2 LV NMOS",
-        simulator=nmos_simulator,
-        model_sweeps={"sg13_lv_nmos": nmos_sweep},
-        n_process=n_process,
-    )
+    if devices in ("nmos", "both"):
+        print("\nGenerating NMOS lookup table...")
+        nmos_simulator = create_nmos_simulator(pdk_root)
+        nmos_generator = LookupTableGenerator(
+            description="IHP SG13G2 LV NMOS",
+            simulator=nmos_simulator,
+            model_sweeps={"sg13_lv_nmos": nmos_sweep},
+            n_process=n_process,
+        )
+        nmos_output = os.path.join(output_dir, "sg13_lv_nmos")
+        print(f"    Output: {nmos_output}.npz")
+        nmos_generator.build(nmos_output)
+        outputs.append(f"{nmos_output}.npz")
+        print("    NMOS lookup table generated successfully!")
 
-    nmos_output = os.path.join(output_dir, "sg13_lv_nmos")
-    print(f"    Output: {nmos_output}.npz")
-    nmos_generator.build(nmos_output)
-    print("    NMOS lookup table generated successfully!")
-
-    # Generate PMOS lookup table
-    print("\n[2/2] Generating PMOS lookup table...")
-    pmos_simulator = create_pmos_simulator(pdk_root)
-
-    pmos_generator = LookupTableGenerator(
-        description="IHP SG13G2 LV PMOS",
-        simulator=pmos_simulator,
-        model_sweeps={"sg13_lv_pmos": pmos_sweep},
-        n_process=n_process,
-    )
-
-    pmos_output = os.path.join(output_dir, "sg13_lv_pmos")
-    print(f"    Output: {pmos_output}.npz")
-    pmos_generator.build(pmos_output)
-    print("    PMOS lookup table generated successfully!")
+    if devices in ("pmos", "both"):
+        print("\nGenerating PMOS lookup table...")
+        pmos_simulator = create_pmos_simulator(pdk_root)
+        pmos_generator = LookupTableGenerator(
+            description="IHP SG13G2 LV PMOS",
+            simulator=pmos_simulator,
+            model_sweeps={"sg13_lv_pmos": pmos_sweep},
+            n_process=n_process,
+        )
+        pmos_output = os.path.join(output_dir, "sg13_lv_pmos")
+        print(f"    Output: {pmos_output}.npz")
+        pmos_generator.build(pmos_output)
+        outputs.append(f"{pmos_output}.npz")
+        print("    PMOS lookup table generated successfully!")
 
     print("\n" + "=" * 60)
     print("Generation complete!")
-    print(f"Output files:")
-    print(f"  - {nmos_output}.npz")
-    print(f"  - {pmos_output}.npz")
+    print("Output files:")
+    for path in outputs:
+        print(f"  - {path}")
     print("=" * 60)
 
 
@@ -191,13 +204,21 @@ def main():
         default=4,
         help="Number of parallel processes (default: 4)"
     )
+    parser.add_argument(
+        "--devices",
+        type=str,
+        default="both",
+        choices=["nmos", "pmos", "both"],
+        help="Which device LUTs to generate (default: both)",
+    )
 
     args = parser.parse_args()
 
     try:
         generate_lookup_tables(
             output_dir=args.output_dir,
-            n_process=args.n_process
+            n_process=args.n_process,
+            devices=args.devices,
         )
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)

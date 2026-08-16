@@ -77,6 +77,9 @@ class NgspiceSimulator(BaseSimulator):
             "cbg":    [f"save @{symbol}[cbg]",    f"@{symbol}[cbg]"],
             "cgd":    [f"save @{symbol}[cgd]",    f"@{symbol}[cgd]"],
             "cdd":    [f"save @{symbol}[cdd]",    f"@{symbol}[cdd]"],
+            # PSP drain-current noise. ngspice writes these as v(@dev[...]).
+            "sid":    [f"save @{symbol}[sid]",    f"v(@{symbol}[sid])"],
+            "sfl":    [f"save @{symbol}[sfl]",    f"v(@{symbol}[sfl])"],
         }
         self.parameter_table = { k: v for k, v in self.parameter_table.items() if k in self.parameters_to_save }
         vgs_start, vgs_stop, vgs_step = sweep.vgs

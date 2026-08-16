@@ -54,10 +54,13 @@ class LookupTableGenerator:
         cleaner.clean_lookup_table()
 
         # Store general and grid information.
+        temperature_c = float(getattr(self.simulator, "temperature", 27.0))
         loopup_table["description"] = self.description
         loopup_table["simulator"] = self.simulator.__class__.__name__
         loopup_table["parameter_names"] = parameters_to_save
         loopup_table["device_parameters"] = device_parameters
+        loopup_table["temperature_c"] = temperature_c
+        loopup_table["temperature_k"] = temperature_c + 273.15
         for transistor_name, sweep in self.model_sweeps.items():
             loopup_table[transistor_name]["vgs"] = range_args(sweep.vgs)
             loopup_table[transistor_name]["vds"] = range_args(sweep.vds)
@@ -66,6 +69,8 @@ class LookupTableGenerator:
             loopup_table[transistor_name]["model_name"] = transistor_name
             loopup_table[transistor_name]["parameter_names"] = parameters_to_save
             loopup_table[transistor_name]["device_parameters"] = device_parameters
+            loopup_table[transistor_name]["temperature_c"] = temperature_c
+            loopup_table[transistor_name]["temperature_k"] = temperature_c + 273.15
 
         directory = os.path.dirname(filepath)
         if directory and not os.path.exists(directory):
