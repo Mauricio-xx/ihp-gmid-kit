@@ -13,8 +13,8 @@
 .param VDS_OP = 0.60
 
 * Include IHP SG13G2 PDK models
-* PDK_ROOT: /home/montanares/git/ihp_pdk/IHP-Open-PDK
-.lib '/home/montanares/git/ihp_pdk/IHP-Open-PDK/ihp-sg13g2/libs.tech/ngspice/models/cornerMOSlv.lib' mos_tt
+* PDK_ROOT: /home/montanares/git/IHP-Open-PDK
+.lib '/home/montanares/git/IHP-Open-PDK/ihp-sg13g2/libs.tech/ngspice/models/cornerMOSlv.lib' mos_tt
 
 * Voltage sources
 VGS gate 0 DC={VGS_OP}

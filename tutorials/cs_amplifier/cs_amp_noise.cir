@@ -1,0 +1,31 @@
+* IHP device drain-current noise
+* model=sg13_lv_nmos W=2.5263452130275255e-07 L=1.3e-07
+.options TEMP=27.0
+.options TNOM=27.0
+.lib '/home/montanares/git/IHP-Open-PDK/ihp-sg13g2/libs.tech/ngspice/models/cornerMOSlv.lib' mos_tt
+
+VGS NG 0 DC=0.58 AC=1
+VBS NB 0 DC=0.0
+VDS ND 0 DC=0.6
+X1 ND NG 0 NB sg13_lv_nmos L=1.3e-07 W=2.5263452130275255e-07 ng=1 m=1
+Hn N 0 VDS 1
+
+.control
+set sqrnoise
+set wr_singlescale
+set wr_vecnames
+op
+let sid_op = @n.x1.nsg13_lv_nmos[sid]
+let sfl_op = @n.x1.nsg13_lv_nmos[sfl]
+let gm_op  = @n.x1.nsg13_lv_nmos[gm]
+let id_op  = @n.x1.nsg13_lv_nmos[ids]
+echo GATE_SID $&sid_op
+echo GATE_SFL $&sfl_op
+echo GATE_GM $&gm_op
+echo GATE_ID $&id_op
+noise v(n) vgs dec 10 1 1e9 1
+setplot noise1
+
+echo GATE_DONE
+.endc
+.end
