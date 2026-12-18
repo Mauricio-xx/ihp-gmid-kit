@@ -23,23 +23,23 @@ SHOW_TEXT = """\
  PSPNQS103VA: A simulator independent device loaded with OSDI
      device    n.x1.nsg13_lv_nmos
       model x1:sg13g2_lv_nmos_psp_rf
-          w                 8e-05
-         nf                    40
-        ids            0.00168885
-       vdss              0.186794
-         gm                0.01703
-        gmb             0.00228
-        gds            0.000953344
-        vth               0.449
-        cgg           7.640308e-15
-        cgs           5.1e-15
-        cgd           1.9e-15
-        cdd           2.6e-15
-         rg               41.3774
-        sfl           1.5e-13
-        sid           2.296015e-22
-        sig           4.173005e-39
-      cigid              0.454907
+          w                 1e-05
+         nf                    10
+        ids                 0.001
+       vdss                   0.2
+         gm                  0.01
+        gmb                 0.002
+        gds                 0.001
+        vth                   0.4
+        cgg                 1e-14
+        cgs                 7e-15
+        cgd                 3e-15
+        cdd                 2e-15
+         rg                  10.0
+        sfl                 1e-13
+        sid                 1e-22
+        sig                 1e-39
+      cigid                   0.5
 
 """
 
@@ -83,7 +83,7 @@ class CliTests(unittest.TestCase):
         self.assertIsNone(args.vgs)
 
     def test_rf_unit_cell_options(self):
-        args = _parse(["--pdk", "ihp-sg13cmos5l", "--w", "80e-6", "--ng", "40", "--m", "1",
+        args = _parse(["--pdk", "ihp-sg13cmos5l", "--w", "10e-6", "--ng", "10", "--m", "1",
                        "--rfmode", "1", "--lengths", "0.13e-6", "--vbs", "0",
                        "--vds", "0", "1.5", "0.05", "--devices", "nmos", "--output", "x.npz",
                        "--corner", "mos_ss", "--temperature", "-40"])
@@ -92,7 +92,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(setup.corner, "mos_ss")
         self.assertEqual(setup.temperature, -40.0)
         self.assertEqual(setup.device.netlist_parameters(),
-                         {"w": 80e-6, "ng": 40, "m": 1, "rfmode": 1})
+                         {"w": 10e-6, "ng": 10, "m": 1, "rfmode": 1})
         self.assertEqual(args.lengths, [0.13e-6])
         self.assertEqual(lut_setup.check_range("vbs", args.vbs), (0.0, 0.0, 1.0))
 
@@ -171,7 +171,7 @@ class SweepTests(unittest.TestCase):
 class ParameterTests(unittest.TestCase):
     def test_show_output_parsed(self):
         names = lut_setup.parse_show_output(SHOW_TEXT, "n.x1.nsg13_lv_nmos")
-        self.assertEqual(names["vdss"], "0.186794")
+        self.assertEqual(names["vdss"], "0.2")
         self.assertNotIn("device", names)
         self.assertNotIn("model", names)
         self.assertEqual(lut_setup.parse_show_output(SHOW_TEXT, "n.x1.nsg13_lv_pmos"), {})
@@ -216,7 +216,7 @@ class MetadataTests(unittest.TestCase):
     def _metadata(self, temperature):
         setup = lut_setup.SimulationSetup(
             pdk="ihp-sg13cmos5l", temperature=temperature,
-            device=lut_setup.ReferenceDevice(w=80e-6, ng=40, m=2, rfmode=1),
+            device=lut_setup.ReferenceDevice(w=10e-6, ng=10, m=2, rfmode=1),
         )
         kind = lut_setup.DEVICE_KINDS["nmos"]
         sweep = lut_setup.make_sweep(kind, lengths=[0.13e-6], vbs=[0])
@@ -237,7 +237,7 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(meta["pdk"], "ihp-sg13cmos5l")
         self.assertEqual(meta["corner"], "mos_tt")
         self.assertEqual(meta["instance"], "n.x1.nsg13_lv_nmos")
-        self.assertEqual(meta["device_parameters"], {"w": 80e-6, "ng": 40, "m": 2, "rfmode": 1})
+        self.assertEqual(meta["device_parameters"], {"w": 10e-6, "ng": 10, "m": 2, "rfmode": 1})
         self.assertEqual(meta["sweep"]["length"], [0.13e-6])
         self.assertEqual(meta["kit_version"], lut_setup.kit_version())
         self.assertNotEqual(meta["kit_version"], "unknown")
@@ -259,8 +259,8 @@ class WidthTests(unittest.TestCase):
     def test_width_counts_multiplier(self):
         mos = Mosfet.__new__(Mosfet)
         mos.parameters = []
-        mos.device_parameters = {"w": 80e-6, "ng": 40, "m": 3}
-        self.assertAlmostEqual(mos.compute_device_width(), 240e-6)
+        mos.device_parameters = {"w": 10e-6, "ng": 10, "m": 3}
+        self.assertAlmostEqual(mos.compute_device_width(), 30e-6)
         mos.device_parameters = {"w": 1e-6, "ng": 1}
         self.assertAlmostEqual(mos.compute_device_width(), 1e-6)
 

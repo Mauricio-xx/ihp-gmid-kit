@@ -85,7 +85,7 @@ The finger scaling above holds for the default rfmode=0 device. An RF transistor
 scale with `ng`: the gate resistance `rg` and the per-finger layout terms. Its densities can
 not be read off the 1 um single-finger table. Characterize the unit cell itself, for example
 
-    python lookup_generator.py --devices nmos --w 80e-6 --ng 40 --m 1 --rfmode 1 ...
+    python lookup_generator.py --devices nmos --w 10e-6 --ng 10 --m 1 --rfmode 1 ...
 
 and size the design in whole cells (`m`). The table stores `rg` of the cell when the model
 exposes it.

@@ -63,7 +63,7 @@ temperature, device parameters, sweep, the operating-point names used and the ki
 ngspice versions.
 
 **RF devices.** Characterize an RF transistor (`--rfmode 1`, a multi-finger unit cell used
-`m` times) as its own unit cell, e.g. `--w 80e-6 --ng 40 --rfmode 1`, not from the 1 um
+`m` times) as its own unit cell, e.g. `--w 10e-6 --ng 10 --rfmode 1`, not from the 1 um
 default table: the gate resistance and the per-finger layout terms do not scale with `ng`.
 A design then uses whole copies of that cell.
 
