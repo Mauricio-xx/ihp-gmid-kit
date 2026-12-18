@@ -68,8 +68,9 @@ class MosfetSimulation:
             n_vgs = int(round((sweep.vgs[1] - sweep.vgs[0]) / sweep.vgs[2])) + 1
             n_vds = int(round((sweep.vds[1] - sweep.vds[0]) / sweep.vds[2])) + 1
             n_vbs = int(round((sweep.vbs[1] - sweep.vbs[0]) / sweep.vbs[2])) + 1
+            dtypes = getattr(simulator, "parameter_dtypes", {}) or {}
             self.lookup_table[mosfet_model] = {
-                p: np.zeros((len(sweep.length), n_vbs, n_vgs, n_vds), dtype=np.float32)
+                p: np.zeros((len(sweep.length), n_vbs, n_vgs, n_vds), dtype=dtypes.get(p, np.float32))
                 for p in simulator.parameters_to_save
             }
 
