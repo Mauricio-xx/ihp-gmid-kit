@@ -244,6 +244,12 @@ PARAMETERS: Dict[str, LutParameter] = {p.key: p for p in [
     # float32 normal range, so it is stored in float64.
     LutParameter("sig", ("sig",), "Induced gate noise coefficient (PSP sig)", "float64"),
     LutParameter("cigid", ("cigid",), "Gate-drain noise correlation (PSP cigid)"),
+    # Overlap and junction capacitances. PSP keeps them out of cgg/cgs/cgd/cdd,
+    # which are intrinsic only; the gate's total is cgg + cgsol + cgdol.
+    LutParameter("cgsol", ("cgsol",), "Gate-source overlap capacitance (F)"),
+    LutParameter("cgdol", ("cgdol",), "Gate-drain overlap capacitance (F)"),
+    LutParameter("cjs", ("cjs",), "Source junction capacitance (F)"),
+    LutParameter("cjd", ("cjd",), "Drain junction capacitance (F)"),
 ]}
 
 # Saved always; a device that lacks one of them is an error.
@@ -252,7 +258,7 @@ REQUIRED_PARAMETERS = (
     "cgg", "cgs", "cgd", "cdd", "sid", "sfl",
 )
 # Saved only when the device model exposes them.
-OPTIONAL_PARAMETERS = ("rg", "sig", "cigid")
+OPTIONAL_PARAMETERS = ("rg", "sig", "cigid", "cgsol", "cgdol", "cjs", "cjd")
 
 
 @dataclass(frozen=True)
