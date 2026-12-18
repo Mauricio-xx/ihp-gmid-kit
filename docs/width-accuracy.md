@@ -92,3 +92,7 @@ exposes it. PSP exposes `rg` at rfmode=0 as well, so the default 1 um table carr
 In either case `rg` belongs to the characterized `w` and `ng` only (it is tabulated per `L`).
 It does not scale with width or finger count like the densities, so another geometry needs a
 table of its own.
+
+An RF cell's table is not the whole small-signal picture: at rfmode=1 the OP capacitances
+undercount the AC ones and `sid` leaves out the substrate-network noise. See
+[rf-capacitance-and-noise.md](rf-capacitance-and-noise.md).

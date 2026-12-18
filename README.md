@@ -65,7 +65,9 @@ ngspice versions.
 **RF devices.** Characterize an RF transistor (`--rfmode 1`, a multi-finger unit cell used
 `m` times) as its own unit cell, e.g. `--w 10e-6 --ng 10 --rfmode 1`, not from the 1 um
 default table: the gate resistance and the per-finger layout terms do not scale with `ng`.
-A design then uses whole copies of that cell.
+A design then uses whole copies of that cell. At rfmode=1 the table capacitances and `sid`
+do not cover everything the RF model adds; see
+[docs/rf-capacitance-and-noise.md](docs/rf-capacitance-and-noise.md).
 
 ### Using the Lookup Tables
 
@@ -123,6 +125,7 @@ ihp-gmid-kit/
 │   ├── tutorial_en.ipynb      # English notebook
 │   ├── tutorial_es.ipynb      # Spanish notebook
 │   └── design_script.py       # Automated design script
+├── docs/                      # Notes on width accuracy, RF capacitance and noise
 ├── vendor/mosplot/            # Vendorized mosplot library
 └── examples/                  # Usage examples
 ```
@@ -135,7 +138,7 @@ python generate_design_charts.py
 ```
 
 This generates the 4 fundamental gm/ID charts:
-- fT vs gm/ID
+- fT vs gm/ID (intrinsic: gm / (2 pi cgg), overlaps excluded)
 - Intrinsic Gain (gm/gds) vs gm/ID
 - Current Density (ID/W) vs gm/ID
 - Transconductance Density (gm/W) vs gm/ID
@@ -150,8 +153,10 @@ This generates the 4 fundamental gm/ID charts:
 | Length | 0.13 to 9.88 um | 130nm | 76 |
 
 Saved parameters: id, gm, gmbs, gds, vth, vdsat, cgg, cgs, cgd, cdd, sid, sfl, and when the
-model exposes them rg (gate resistance), sig (induced gate noise) and cigid (gate-drain noise
-correlation). PSP names some of these differently (`gmb`, `vdss`); the generator asks the
+model exposes them rg (gate resistance), sig (induced gate noise at 1 kHz), cigid (gate-drain
+noise correlation), cgsol and cgdol (gate overlap capacitances) and cjs and cjd (junction
+capacitances). cgg, cgs, cgd and cdd are intrinsic; the total gate capacitance is
+cgg + cgsol + cgdol (see [docs/rf-capacitance-and-noise.md](docs/rf-capacitance-and-noise.md)). PSP names some of these differently (`gmb`, `vdss`); the generator asks the
 device which names it has and fails if a required one is missing.
 
 `sid`/`sfl` are PSP operating-point drain-current noise (white and 1 Hz flicker). They are not a frequency LUT. Device FoMs and topology NEF live in `src/ihp_gmid/noise/`.
