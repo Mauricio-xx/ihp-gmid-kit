@@ -61,10 +61,9 @@ from 1 um up fingerable and exact.
 ## What consumers must do
 
 - Netlist `w = W_total` together with `ng = round(W_total / 1 um)`, never `ng = 1` for an
-  arbitrary width. `GmIdLookup.size()` already returns `ng` and `netlist_params()` emits it.
+  arbitrary width. A sizing helper built on the table should return `ng` with `w`.
 - Keep width grids on integer multiples of 1 um so every point is exactly fingerable.
-- Total widths below 1 um cannot be fingered and remain an extrapolation; `size()` reports
-  it in `warnings`.
+- Total widths below 1 um cannot be fingered and remain an extrapolation; flag them.
 
 Arbitrary continuous `W` (a non-multiple of the finger) still carries a small residual.
 The only version exact for any `W` is a real finger-width axis in the LUT
@@ -75,5 +74,18 @@ dimension and is deferred until a consumer needs continuous widths.
 
 Rebuilt with `src/ihp_gmid/lookup_generator.py` (`device_parameters["w"] = 1e-6`),
 corner `cornerMOSlv.lib mos_tt`, TEMP/TNOM 27 C, 76 lengths 0.13..9.88 um, Vgs 0..1.5 V,
-Vds 0..1.5 V, Vbs 0..-1.2 V. `w_ref` is recorded in the `.npz` `device_parameters` so
-`GmIdLookup` scales from the correct finger width automatically.
+Vds 0..1.5 V, Vbs 0..-1.2 V. The reference device (`w`, `ng`, `m`, and `rfmode` when set) is
+recorded in the `.npz` `device_parameters` and `metadata`; consumers divide by `w * m` to get
+densities, so they scale from the right reference width.
+
+## RF devices: characterize the unit cell
+
+The finger scaling above holds for the default rfmode=0 device. An RF transistor
+(`rfmode=1`) is a multi-finger unit cell, used `m` times, whose model adds terms that do not
+scale with `ng`: the gate resistance `rg` and the per-finger layout terms. Its densities can
+not be read off the 1 um single-finger table. Characterize the unit cell itself, for example
+
+    python lookup_generator.py --devices nmos --w 80e-6 --ng 40 --m 1 --rfmode 1 ...
+
+and size the design in whole cells (`m`). The table stores `rg` of the cell when the model
+exposes it.

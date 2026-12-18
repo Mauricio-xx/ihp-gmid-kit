@@ -1,6 +1,6 @@
 # Lookup Tables
 
-MOSFET characterization lookup tables for IHP SG13G2 130nm PDK.
+MOSFET characterization lookup tables for the IHP SG13G2 130nm PDK (default) or ihp-sg13cmos5l.
 
 **Note:** LUT files are not included in this repository due to size (~200 MB total). You must generate them locally using the provided scripts.
 
@@ -18,7 +18,9 @@ cd src/ihp_gmid
 python lookup_generator.py --output-dir ../../data --n-process 4
 ```
 
-Generation takes approximately 10-15 minutes with 4 parallel processes.
+Generation takes approximately 10-15 minutes with 4 parallel processes. PDK, corner,
+temperature, reference device and sweep can be changed from the command line; see the
+main README and `python lookup_generator.py --help`.
 
 ## Output Files
 
@@ -33,7 +35,7 @@ Generation takes approximately 10-15 minutes with 4 parallel processes.
 |-----------|-------|------|--------|
 | VGS | 0 to 1.5V | 10mV | 151 |
 | VDS | 0 to 1.5V | 50mV | 31 |
-| VBS | 0 to 1.2V | 100mV | 13 |
+| VBS | 0 to -1.2V (NMOS), 0 to 1.2V (PMOS) | 100mV | 13 |
 | Length | 0.13 to 9.88 um | 130nm | 76 |
 
 ## Saved Parameters
@@ -43,9 +45,16 @@ Generation takes approximately 10-15 minutes with 4 parallel processes.
 - gmbs (body transconductance; PSP OP name is gmb)
 - gds (output conductance)
 - vth (threshold voltage)
-- vdsat (saturation voltage)
+- vdsat (saturation voltage; PSP OP name is vdss)
 - cgg, cgs, cgd (gate capacitances for fT calculation)
 - cdd (drain self-capacitance)
 - sid (white drain-current noise, A^2/Hz)
 - sfl (flicker drain-current noise at 1 Hz, A^2/Hz)
+- rg, sig, cigid (gate resistance, induced gate noise, gate-drain noise correlation), only when
+  the device model exposes them
 - temperature_c / temperature_k (needed for γ)
+- metadata (PDK, corner, temperature, device parameters, sweep, versions)
+
+A parameter that is constant over the whole table (for example rg, which does not depend on
+bias) is stored as a one-element array. Values are those of the reference device in `device_parameters`;
+densities divide by its `w * m`.
