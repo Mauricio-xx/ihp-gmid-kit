@@ -98,15 +98,18 @@ no OP variable reports it. A noise budget built from `sid` alone is therefore op
 an RF cell.
 
 On the 10 um cell at rfmode=1, the short-circuit drain noise at 1 GHz from an ngspice
-`noise` run has 3.7e-24 A^2/Hz from `rbulk`, `rwell`, `rjuns` and `rjund`, on top of
-`sid` = 2.5e-23 A^2/Hz (about 15 %). At rfmode=0 these sources are zero. To size an RF stage,
+`noise` run has 3.7e-24 A^2/Hz from `rbulk`, `rwell`, `rjuns` and `rjund`. The OP `sid` of
+the same cell is 2.5e-23 A^2/Hz, so the substrate network adds about 15 % to it. The channel
+entry of the same noise run (`idid`) reads 2.0e-23 A^2/Hz, below `sid`: at rfmode=1 the noise
+run, not the OP value, is the reference for the channel term too. At rfmode=0 the substrate
+sources are zero. To size an RF stage,
 run ngspice `noise` on the cell or the stage and read the per-source contributions
 (`print all` in the noise plot lists them by name, for example
 `onoise_n.x1.nsg13_lv_nmos_rbulk`). For the drain current, hold the drain with a DC
 source and sense its current with a 1 ohm current-controlled voltage source, whose output
 node is then the noise output. ngspice prints root spectral densities (V/sqrt(Hz)) unless
-`set sqrnoise` is given before the run; with it, the values are power densities that
-compare directly with `sid` in A^2/Hz.
+`set sqrnoise` is given before the run; with it, the values are power densities in A^2/Hz,
+the unit of `sid`.
 
 ## Induced gate noise: sig is the value at 1 kHz
 
