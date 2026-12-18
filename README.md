@@ -156,8 +156,9 @@ Saved parameters: id, gm, gmbs, gds, vth, vdsat, cgg, cgs, cgd, cdd, sid, sfl, a
 model exposes them rg (gate resistance), sig (induced gate noise at 1 kHz), cigid (gate-drain
 noise correlation), cgsol and cgdol (gate overlap capacitances) and cjs and cjd (junction
 capacitances). cgg, cgs, cgd and cdd are intrinsic; the total gate capacitance is
-cgg + cgsol + cgdol (see [docs/rf-capacitance-and-noise.md](docs/rf-capacitance-and-noise.md)). PSP names some of these differently (`gmb`, `vdss`); the generator asks the
-device which names it has and fails if a required one is missing.
+cgg + cgsol + cgdol (see [docs/rf-capacitance-and-noise.md](docs/rf-capacitance-and-noise.md)).
+PSP names some of these differently (`gmb`, `vdss`); the generator asks the device which names
+it has and fails if a required one is missing.
 
 `sid`/`sfl` are PSP operating-point drain-current noise (white and 1 Hz flicker). They are not a frequency LUT. Device FoMs and topology NEF live in `src/ihp_gmid/noise/`.
 

@@ -67,8 +67,8 @@ model exposes.
 - metadata (PDK, corner, temperature, device parameters, sweep, versions)
 
 A parameter that is constant over the whole table (for example rg, which does not depend on
-bias, or cjs in a table with one VBS) is stored as a one-element array. Values are those of the reference device in `device_parameters`;
-densities divide by its `w * m`.
+bias, or cjs in a table with one VBS) is stored as a one-element array. Values are those of the
+reference device in `device_parameters`; densities divide by its `w * m`.
 
 For RF cells (rfmode=1) the OP capacitances undercount the small-signal ones and `sid` leaves
 out the noise of the RF model's substrate network; see
