@@ -114,8 +114,11 @@ ihp-gmid-kit/
 ├── data/                      # Lookup tables (generated locally)
 ├── src/ihp_gmid/              # Main package
 │   ├── design_charts.py       # Design charts generator
-│   ├── lookup_generator.py    # Lookup table generator
-│   └── sweep_config.py        # Sweep parameters
+│   ├── lookup_generator.py    # Lookup table generator (CLI and API)
+│   ├── lut_setup.py           # PDK, corner, device and metadata setup for the generator
+│   ├── sweep_config.py        # Sweep parameters
+│   └── noise/                 # Noise layer (device noise FoMs and topology noise)
+├── tests/                     # Unit tests (no ngspice needed)
 ├── tutorials/cs_amplifier/    # CS amplifier tutorial
 │   ├── tutorial_en.ipynb      # English notebook
 │   ├── tutorial_es.ipynb      # Spanish notebook

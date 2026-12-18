@@ -125,12 +125,18 @@ def create_simulator(
 
 
 def create_nmos_simulator(pdk_root: str) -> NgspiceSimulator:
-    """Default ihp-sg13g2 NMOS simulator (kept for existing callers)."""
+    """Default ihp-sg13g2 NMOS simulator (kept for existing callers).
+
+    Runs one ngspice .op to probe the device's operating-point names.
+    """
     return create_simulator(DEVICE_KINDS["nmos"], SimulationSetup(), pdk_root=pdk_root)
 
 
 def create_pmos_simulator(pdk_root: str) -> NgspiceSimulator:
-    """Default ihp-sg13g2 PMOS simulator (kept for existing callers)."""
+    """Default ihp-sg13g2 PMOS simulator (kept for existing callers).
+
+    Runs one ngspice .op to probe the device's operating-point names.
+    """
     return create_simulator(DEVICE_KINDS["pmos"], SimulationSetup(), pdk_root=pdk_root)
 
 
