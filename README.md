@@ -1,10 +1,11 @@
 # IHP gm/ID Design Kit
 
-Analog IC design toolkit using the gm/ID methodology for the **IHP SG13G2 130nm BiCMOS PDK**.
+Analog IC design toolkit using the gm/ID methodology for the **IHP SG13G2 130nm BiCMOS PDK**
+(and its CMOS-only variant, ihp-sg13cmos5l, for the lookup tables).
 
 ## Features
 
-- **Lookup table generator** with comprehensive sweep coverage (76 lengths, 13 VBS points)
+- **Lookup table generator** with comprehensive sweep coverage (76 lengths, 13 VBS points), selectable PDK, corner, temperature and reference device, and provenance metadata in every table
 - **Design charts generator** for the gm/ID plots (fT, gain, ID/W, gm/W, plus γ and f_co when the LUT has noise)
 - **Noise layer** (PSP `sid`/`sfl` → γ, f_co, Svg) reusable across analog blocks, not wired to one topology
 - **Interactive tutorials** (Jupyter notebooks in English and Spanish)
@@ -38,7 +39,33 @@ cd src/ihp_gmid
 python lookup_generator.py --output-dir ../../data --n-process 4
 ```
 
-Generation takes approximately 10-15 minutes.
+Generation takes approximately 10-15 minutes. With no option the generator builds the
+default tables: ihp-sg13g2, corner `mos_tt`, 27 C, a 1 um single-finger reference device and
+the full sweep of `sweep_config.py`. Every setting can be changed (`--help` lists them):
+
+```bash
+# Reduced NMOS slice at 85 C in the slow corner, two lengths, VBS = 0 only
+python lookup_generator.py --devices nmos --corner mos_ss --temperature 85 \
+    --lengths 0.13e-6 1.04e-6 --vbs 0 --output ../../data/nmos_ss_85c
+
+# Same device family from the CMOS-only PDK
+python lookup_generator.py --pdk ihp-sg13cmos5l --devices nmos --output ../../data/cmos5l_nmos
+```
+
+The same options exist from Python: `lookup_generator.generate_lookup_table("nmos",
+SimulationSetup(...), lengths=[...], output=...)`, with `SimulationSetup` and `ReferenceDevice`
+from `ihp_gmid.lut_setup`.
+
+The table stores the values of the reference device; the plotting and noise layers turn them
+into densities by dividing by `w * m` from its `device_parameters` (`w` is the total width over
+all `ng` fingers). Each `.npz` carries a `metadata` entry with the PDK, corner,
+temperature, device parameters, sweep, the operating-point names used and the kit, PDK and
+ngspice versions.
+
+**RF devices.** Characterize an RF transistor (`--rfmode 1`, a multi-finger unit cell used
+`m` times) as its own unit cell, e.g. `--w 10e-6 --ng 10 --rfmode 1`, not from the 1 um
+default table: the gate resistance and the per-finger layout terms do not scale with `ng`.
+A design then uses whole copies of that cell.
 
 ### Using the Lookup Tables
 
@@ -87,8 +114,11 @@ ihp-gmid-kit/
 ├── data/                      # Lookup tables (generated locally)
 ├── src/ihp_gmid/              # Main package
 │   ├── design_charts.py       # Design charts generator
-│   ├── lookup_generator.py    # Lookup table generator
-│   └── sweep_config.py        # Sweep parameters
+│   ├── lookup_generator.py    # Lookup table generator (CLI and API)
+│   ├── lut_setup.py           # PDK, corner, device and metadata setup for the generator
+│   ├── sweep_config.py        # Sweep parameters
+│   └── noise/                 # Noise layer (device noise FoMs and topology noise)
+├── tests/                     # Unit tests (no ngspice needed)
 ├── tutorials/cs_amplifier/    # CS amplifier tutorial
 │   ├── tutorial_en.ipynb      # English notebook
 │   ├── tutorial_es.ipynb      # Spanish notebook
@@ -116,10 +146,13 @@ This generates the 4 fundamental gm/ID charts:
 |-----------|-------|------|--------|
 | VGS | 0 to 1.5V | 10mV | 151 |
 | VDS | 0 to 1.5V | 50mV | 31 |
-| VBS | 0 to 1.2V | 100mV | 13 |
+| VBS | 0 to -1.2V (NMOS), 0 to 1.2V (PMOS) | 100mV | 13 |
 | Length | 0.13 to 9.88 um | 130nm | 76 |
 
-Saved parameters: id, gm, gmbs, gds, vth, vdsat, cgg, cgs, cgd, cdd, sid, sfl.
+Saved parameters: id, gm, gmbs, gds, vth, vdsat, cgg, cgs, cgd, cdd, sid, sfl, and when the
+model exposes them rg (gate resistance), sig (induced gate noise) and cigid (gate-drain noise
+correlation). PSP names some of these differently (`gmb`, `vdss`); the generator asks the
+device which names it has and fails if a required one is missing.
 
 `sid`/`sfl` are PSP operating-point drain-current noise (white and 1 Hz flicker). They are not a frequency LUT. Device FoMs and topology NEF live in `src/ihp_gmid/noise/`.
 

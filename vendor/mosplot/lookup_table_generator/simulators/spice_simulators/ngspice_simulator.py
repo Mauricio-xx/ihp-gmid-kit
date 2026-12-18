@@ -1,3 +1,4 @@
+# Modified by the IHP gm/ID Design Kit project; see NOTICE and the git history for the changes.
 # imports <<<
 import os
 import tempfile
@@ -7,6 +8,15 @@ import numpy as np
 from .base_simulator import BaseSimulator
 from .parsers.ngspice import parse_file
 # >>>
+
+# LUT key -> device operating-point name where the two differ or are common.
+# PSP names the body transconductance gmb; the LUT key stays gmbs (mosplot).
+DEFAULT_DEVICE_VARIABLES = {
+    "weff": "weff", "vth": "vth", "vdsat": "vdsat", "vdssat": "vdssat",
+    "gm": "gm", "gmbs": "gmb", "gds": "gds",
+    "cgg": "cgg", "cgs": "cgs", "cbg": "cbg", "cgd": "cgd", "cdd": "cdd",
+    "sid": "sid", "sfl": "sfl",
+}
 
 class NgspiceSimulator(BaseSimulator):
     def __init__(
@@ -21,6 +31,8 @@ class NgspiceSimulator(BaseSimulator):
         mos_spice_symbols=("m1", "m1"),
         device_parameters={"w": 10e-6},
         parameters_to_save=["weff", "id", "vth", "vdsat", "vdssat", "gm", "gmbs", "gds", "cgg", "cgs", "cgb", "cgd", "cdd"],
+        device_variables=None,
+        parameter_dtypes=None,
     ):
         super().__init__(
                 raw_spice=raw_spice,
@@ -34,6 +46,12 @@ class NgspiceSimulator(BaseSimulator):
         )
         self.osdi_paths = osdi_paths
         self._init_config["osdi_paths"] = osdi_paths
+        # LUT key -> device operating-point name, for keys whose name differs.
+        self.device_variables = dict(device_variables or {})
+        self._init_config["device_variables"] = device_variables
+        # LUT key -> numpy dtype name; float32 when not listed.
+        self.parameter_dtypes = dict(parameter_dtypes or {})
+        self._init_config["parameter_dtypes"] = parameter_dtypes
 
     def make_temp_files(self):
         self.tmp_dir = tempfile.mkdtemp()
@@ -63,26 +81,17 @@ class NgspiceSimulator(BaseSimulator):
 
     def setup_dc_simulation(self, sweep):
         symbol = self.mos_spice_symbols[1]
-        self.parameter_table = {
-            "id":     ["save i(vds)",             "i(i_vds)"],
-            "weff":   [f"save @{symbol}[weff]",   f"v(@{symbol}[weff])"],
-            "vth":    [f"save @{symbol}[vth]",    f"v(@{symbol}[vth])"],
-            "vdsat":  [f"save @{symbol}[vdsat]",  f"v(@{symbol}[vdsat])"],
-            "vdssat": [f"save @{symbol}[vdssat]", f"v(@{symbol}[vdssat])"],
-            "gm":     [f"save @{symbol}[gm]",     f"@{symbol}[gm]"],
-            # PSP/ngspice name is gmb. LUT key stays gmbs (mosplot).
-            "gmbs":   [f"save @{symbol}[gmb]",    f"@{symbol}[gmb]"],
-            "gds":    [f"save @{symbol}[gds]",    f"@{symbol}[gds]"],
-            "cgg":    [f"save @{symbol}[cgg]",    f"@{symbol}[cgg]"],
-            "cgs":    [f"save @{symbol}[cgs]",    f"@{symbol}[cgs]"],
-            "cbg":    [f"save @{symbol}[cbg]",    f"@{symbol}[cbg]"],
-            "cgd":    [f"save @{symbol}[cgd]",    f"@{symbol}[cgd]"],
-            "cdd":    [f"save @{symbol}[cdd]",    f"@{symbol}[cdd]"],
-            # PSP drain-current noise. ngspice writes these as v(@dev[...]).
-            "sid":    [f"save @{symbol}[sid]",    f"v(@{symbol}[sid])"],
-            "sfl":    [f"save @{symbol}[sfl]",    f"v(@{symbol}[sfl])"],
-        }
-        self.parameter_table = { k: v for k, v in self.parameter_table.items() if k in self.parameters_to_save }
+        variables = dict(DEFAULT_DEVICE_VARIABLES)
+        variables.update(self.device_variables)
+        # key -> [save command, candidate output column names]. ngspice names an
+        # instance vector v(@...), @... or i(@...) depending on the unit it infers.
+        self.parameter_table = {}
+        for key in self.parameters_to_save:
+            if key == "id":
+                self.parameter_table["id"] = ["save i(vds)", ("i(i_vds)",)]
+                continue
+            ref = f"@{symbol}[{variables.get(key, key)}]"
+            self.parameter_table[key] = [f"save {ref}", (f"v({ref})", ref, f"i({ref})")]
         vgs_start, vgs_stop, vgs_step = sweep.vgs
         vds_start, vds_stop, vds_step = sweep.vds
         analysis_string = f"dc VDS {vds_start} {vds_stop} {vds_step} VGS {vgs_start} {vgs_stop} {vgs_step}"
@@ -107,22 +116,24 @@ class NgspiceSimulator(BaseSimulator):
         analysis, _ = parse_file(self.output_file_path)
         return analysis
 
+    def _column(self, key, column_names):
+        for name in self.parameter_table[key][1]:
+            if name in column_names:
+                return name
+        raise KeyError(
+            f"ngspice wrote no column for '{key}' (looked for {', '.join(self.parameter_table[key][1])})"
+        )
+
     def extract_parameters(self, analysis, n_vgs, n_vds):
         results = {}
         column_names = analysis[0].dtype.names
         data = analysis[0]
         for p in self.parameter_table.keys():
-            col_name = self.parameter_table[p][1]
-            if col_name in column_names:
-                res = np.array(data[col_name]).reshape(n_vgs, n_vds)
-                results[p] = res
+            col_name = self._column(p, column_names)
+            results[p] = np.array(data[col_name]).reshape(n_vgs, n_vds)
         return results
 
     def save_parameters(self, analysis, transistor_type, length, vbs, lookup_table, n_vgs, n_vds):
-        column_names = analysis[0].dtype.names
-        data = analysis[0]
-        for p in self.parameter_table.keys():
-            col_name = self.parameter_table[p][1]
-            if col_name in column_names:
-                res = np.array(data[col_name]).reshape(n_vgs, n_vds)
-                lookup_table[transistor_type][p][length][vbs] = res
+        results = self.extract_parameters(analysis, n_vgs, n_vds)
+        for p, res in results.items():
+            lookup_table[transistor_type][p][length][vbs] = res

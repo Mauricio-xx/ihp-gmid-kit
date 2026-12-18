@@ -1,3 +1,4 @@
+# Modified by the IHP gm/ID Design Kit project; see NOTICE and the git history for the changes.
 # imports <<<
 import os
 
@@ -30,7 +31,12 @@ class LookupTableGenerator:
         )
         simulation.op_simulation()
 
-    def build(self, filepath):
+    def build(self, filepath, metadata=None):
+        """Simulate, clean and save to <filepath>.npz. Returns the saved table.
+
+        metadata, when given, is stored as lookup_table["metadata"] and in each
+        model's block, so a consumer holding one model still sees provenance.
+        """
         def range_args(tup):
             n = int(round((tup[1] - tup[0]) / tup[2])) + 1
             return np.linspace(tup[0], tup[1], n)
@@ -71,6 +77,10 @@ class LookupTableGenerator:
             loopup_table[transistor_name]["device_parameters"] = device_parameters
             loopup_table[transistor_name]["temperature_c"] = temperature_c
             loopup_table[transistor_name]["temperature_k"] = temperature_c + 273.15
+            if metadata is not None:
+                loopup_table[transistor_name]["metadata"] = metadata
+        if metadata is not None:
+            loopup_table["metadata"] = metadata
 
         directory = os.path.dirname(filepath)
         if directory and not os.path.exists(directory):
@@ -78,3 +88,4 @@ class LookupTableGenerator:
 
         np.savez_compressed(f"{filepath}.npz", lookup_table=np.array(loopup_table, dtype=object))
         print("Done")
+        return loopup_table
