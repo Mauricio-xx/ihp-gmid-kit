@@ -53,9 +53,10 @@ and a drain total within 1.3 %, from 10 MHz to 5 GHz.
 
 ## RF cells (rfmode=1): measure the AC capacitances
 
-With `rfmode=1` the model card turns on PSP's non-quasi-static option
-(`swnqs = 'rfmode * 5.0'`, line 313 of `sg13g2_moslv_parm.lib` for the NMOS RF model), and
-the OP intrinsic capacitances no longer add up to the small-signal ones. On the same 10 um
+With `rfmode=1` the model card switches to the RF parameter set. Among other changes it
+turns on PSP's non-quasi-static option (`swnqs = 'rfmode * 5.0'`, line 313 of
+`sg13g2_moslv_parm.lib` for the NMOS RF model) and changes the overlap terms. The OP
+capacitances it reports then no longer add up to the small-signal ones. On the same 10 um
 cell at rfmode=1, `cgg` drops to 1.16 fF and the gate total from the table is 13.7 fF,
 while the AC input capacitance is 16.7 fF: the table is 17 % low, at 10 MHz as at 5 GHz.
 The drain total is about 15 % low as well. The gate-drain value (`cgd + cgdol`) still agrees.
