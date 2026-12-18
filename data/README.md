@@ -51,7 +51,9 @@ main README and `python lookup_generator.py --help`.
 - sid (white drain-current noise, A^2/Hz)
 - sfl (flicker drain-current noise at 1 Hz, A^2/Hz)
 - rg, sig, cigid (gate resistance, induced gate noise, gate-drain noise correlation), only when
-  the device model exposes them
+  the device model exposes them. rg is the gate resistance of the whole reference instance, not a
+  density: it falls as 1/m with parallel copies, while sig scales with them like sid. cigid is a
+  dimensionless coefficient
 - temperature_c / temperature_k (needed for γ)
 - metadata (PDK, corner, temperature, device parameters, sweep, versions)
 
