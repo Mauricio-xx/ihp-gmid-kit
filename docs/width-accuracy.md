@@ -88,4 +88,7 @@ not be read off the 1 um single-finger table. Characterize the unit cell itself,
     python lookup_generator.py --devices nmos --w 10e-6 --ng 10 --m 1 --rfmode 1 ...
 
 and size the design in whole cells (`m`). The table stores `rg` of the cell when the model
-exposes it.
+exposes it. PSP exposes `rg` at rfmode=0 as well, so the default 1 um table carries one too.
+In either case `rg` belongs to the characterized `w` and `ng` only (it is tabulated per `L`).
+It does not scale with width or finger count like the densities, so another geometry needs a
+table of its own.

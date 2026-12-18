@@ -53,7 +53,9 @@ main README and `python lookup_generator.py --help`.
 - rg, sig, cigid (gate resistance, induced gate noise, gate-drain noise correlation), only when
   the device model exposes them. rg is the gate resistance of the whole reference instance, not a
   density: it falls as 1/m with parallel copies, while sig scales with them like sid. cigid is a
-  dimensionless coefficient
+  dimensionless coefficient. PSP reports rg at rfmode=0 too, so the default tables carry it.
+  rg holds only for the characterized w and ng (it is tabulated per L): it does not scale with
+  width or finger count the way the densities do, so another geometry needs its own table
 - temperature_c / temperature_k (needed for γ)
 - metadata (PDK, corner, temperature, device parameters, sweep, versions)
 
