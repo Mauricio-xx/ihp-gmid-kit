@@ -158,7 +158,8 @@ class Mosfet:
     # TODO: I need to test this more to account for all cases.
     def compute_device_width(self):
         if "w" in self.device_parameters:
-            return self.device_parameters["w"]
+            # m parallel copies of the w-wide device: densities are per w * m.
+            return self.device_parameters["w"] * self.device_parameters.get("m", 1)
 
         elif "weff" in self.parameters:
             if "nf" in self.device_parameters:
