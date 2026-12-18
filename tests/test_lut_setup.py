@@ -189,7 +189,21 @@ class ParameterTests(unittest.TestCase):
         names = {"gm", "gmb", "gds", "vth", "vdss", "cgg", "cgs", "cgd", "cdd", "sid", "sfl"}
         resolved = lut_setup.resolve_parameters(names)
         self.assertEqual(resolved.keys, lut_setup.REQUIRED_PARAMETERS)
-        self.assertEqual(resolved.absent_optional, ("rg", "sig", "cigid"))
+        self.assertEqual(resolved.absent_optional,
+                         ("rg", "sig", "cigid", "cgsol", "cgdol", "cjs", "cjd"))
+
+    def test_overlap_and_junction_caps_saved_when_exposed(self):
+        names = set(lut_setup.parse_show_output(SHOW_TEXT, "n.x1.nsg13_lv_nmos"))
+        names |= {"cgsol", "cgdol", "cjs", "cjd", "cgb"}
+        resolved = lut_setup.resolve_parameters(names)
+        # The new keys come after the existing ones, so older key order is a prefix.
+        self.assertEqual(resolved.keys, lut_setup.REQUIRED_PARAMETERS
+                         + ("rg", "sig", "cigid", "cgsol", "cgdol", "cjs", "cjd"))
+        for key in ("cgsol", "cgdol", "cjs", "cjd"):
+            self.assertEqual(resolved.device_variables[key], key)
+            self.assertEqual(lut_setup.PARAMETERS[key].dtype, "float32")
+        self.assertNotIn("cgb", resolved.keys)
+        self.assertEqual(resolved.absent_optional, ())
 
     def test_missing_required_is_an_error(self):
         names = {"gm", "gmb", "gds", "vth", "cgg", "cgs", "cgd", "cdd", "sid", "sfl"}
