@@ -107,7 +107,9 @@ entry carries only the part not correlated with the induced gate noise,
 `sid * (1 - cigid^2)` (line 1948). The correlated part, `sid * cigid^2`, is driven by the
 induced gate noise source (lines 1942 and 1947), so ngspice books it under `igig`. On the
 10 um cell `cigid` is 0.458: `idid` reads 2.01e-23 A^2/Hz, the drain `igig` entry 5.34e-24,
-and their sum equals `sid` within 0.02 % from 10 MHz to 5 GHz at both rfmode values. `idid`
+and their sum equals `sid` within 0.02 % from 10 MHz to 5 GHz at both rfmode values, with
+the gate held by an ideal source. With a source impedance on the gate, the `igig` entry also
+carries the induced gate noise itself, so the sum no longer equals `sid`. `idid`
 alone therefore understates the channel noise, here by 21 %. To size an RF stage,
 run ngspice `noise` on the cell or the stage and read the per-source contributions
 (`print all` in the noise plot lists them by name, for example
