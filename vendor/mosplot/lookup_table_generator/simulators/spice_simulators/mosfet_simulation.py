@@ -6,38 +6,45 @@ from .utils import list_to_string
 # >>>
 
 # worker <<<
+_JOB_FAILED = "__job_failed__"
+
 def worker(job_queue, result_queue, simulator, netlist_gen):
     """
     Each worker clones the simulator, creates its temporary files,
     processes jobs from job_queue, and places the results into result_queue.
+    A failed job puts an error marker instead, so the parent does not wait forever.
     """
     # Clone the simulator and initialize temporary files.
     sim = simulator.clone()
     sim.make_temp_files()
+    length = vbs_val = None
 
-    while True:
-        job = job_queue.get()
-        if job is None:
-            break
+    try:
+        while True:
+            job = job_queue.get()
+            if job is None:
+                break
 
-        # Unpack the job.
-        (transistor_name, l_idx, vbs_idx, length, vbs_val, sweep, n_vgs, n_vds) = job
+            # Unpack the job.
+            (transistor_name, l_idx, vbs_idx, length, vbs_val, sweep, n_vgs, n_vds) = job
 
-        # Generate netlist and simulation setup.
-        netlist = netlist_gen.generate_netlist(transistor_name, length, vbs_val)
-        sim_setup = sim.setup_dc_simulation(sweep)
-        full_netlist = netlist + sim_setup
+            # Generate netlist and simulation setup.
+            netlist = netlist_gen.generate_netlist(transistor_name, length, vbs_val)
+            sim_setup = sim.setup_dc_simulation(sweep)
+            full_netlist = netlist + sim_setup
 
-        # Run simulation.
-        sim.run_simulation(full_netlist, verbose=False)
-        analysis = sim.parse_output()
-        results = sim.extract_parameters(analysis, n_vgs, n_vds)
+            # Run simulation.
+            sim.run_simulation(full_netlist, verbose=False)
+            analysis = sim.parse_output()
+            results = sim.extract_parameters(analysis, n_vgs, n_vds)
 
-        # Put the result into the result queue.
-        result_queue.put((transistor_name, l_idx, vbs_idx, results))
-
-   # Remove temporary files after processing all jobs.
-    sim.remove_temp_files()
+            # Put the result into the result queue.
+            result_queue.put((transistor_name, l_idx, vbs_idx, results))
+    except Exception as exc:
+        result_queue.put((_JOB_FAILED, f"L={length} VBS={vbs_val}: {exc}", None, None))
+    finally:
+        # Remove temporary files after processing all jobs.
+        sim.remove_temp_files()
 # >>>
 
 class MosfetSimulation:
@@ -155,6 +162,11 @@ class MosfetSimulation:
         results = []
         for i in range(total_jobs):
             result = result_queue.get()
+            if result[0] == _JOB_FAILED:
+                for p in processes:
+                    p.terminate()
+                    p.join()
+                raise RuntimeError(f"Simulation job failed at {result[1]}")
             print(f"Progress: {i + 1}/{total_jobs} jobs completed")
             results.append(result)
 
