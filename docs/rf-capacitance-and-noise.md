@@ -119,3 +119,12 @@ rfmode values. Scaling with (f / 1 Hz)^2 instead would overstate it by a factor 
 `cigid` is the imaginary part of the correlation coefficient between the induced gate noise
 and the drain noise (line 375). In the model's noise network (lines 1942 to 1947) the induced
 gate current returns half through the source and half through the drain.
+
+## Sizing an inductively degenerated stage
+
+`ihp_gmid.noise.rf_ild` solves the input network of an inductively degenerated
+common-source stage (coils with their losses, gate resistance, pad capacitance, optional
+cascode) at one frequency and returns the input impedance, S11 and the noise factor with
+each source's share. It takes plain numbers, so the values above go in as measured: the
+AC capacitances of an RF cell, `rg / m` for m parallel cells, `sid`, `sig` and `cigid`
+scaled to the design. It does not include the substrate-network noise or the load.

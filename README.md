@@ -120,6 +120,7 @@ ihp-gmid-kit/
 │   ├── lut_setup.py           # PDK, corner, device and metadata setup for the generator
 │   ├── sweep_config.py        # Sweep parameters
 │   └── noise/                 # Noise layer (device noise FoMs and topology noise)
+│       └── rf_ild.py          # Inductively degenerated CS stage: input match and noise factor
 ├── tests/                     # Unit tests (no ngspice needed)
 ├── tutorials/cs_amplifier/    # CS amplifier tutorial
 │   ├── tutorial_en.ipynb      # English notebook
