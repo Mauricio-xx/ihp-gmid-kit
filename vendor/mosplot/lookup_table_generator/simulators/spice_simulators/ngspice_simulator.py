@@ -1,3 +1,4 @@
+# Modified by the IHP gm/ID Design Kit project; see NOTICE and the git history for the changes.
 # imports <<<
 import os
 import tempfile

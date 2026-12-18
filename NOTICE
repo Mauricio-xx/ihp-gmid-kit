@@ -8,5 +8,12 @@ This product includes software developed by:
   Licensed under the Apache License, Version 2.0
   See vendor/mosplot/LICENSE for the full license text.
 
+  The following vendored files have been modified by this project (changes
+  are recorded in the git history of this repository):
+    vendor/mosplot/lookup_table_generator/lookup_table_generator.py
+    vendor/mosplot/lookup_table_generator/simulators/spice_simulators/mosfet_simulation.py
+    vendor/mosplot/lookup_table_generator/simulators/spice_simulators/ngspice_simulator.py
+    vendor/mosplot/plot/mosfet.py
+
 The IHP SG13G2 PDK integration, tutorials, and design scripts were developed
 independently and are original works of this project.

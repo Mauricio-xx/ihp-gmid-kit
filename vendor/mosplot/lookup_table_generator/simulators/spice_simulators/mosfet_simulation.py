@@ -1,3 +1,4 @@
+# Modified by the IHP gm/ID Design Kit project; see NOTICE and the git history for the changes.
 # imports <<<
 import numpy as np
 from multiprocessing import Process, Queue
