@@ -233,16 +233,17 @@ PARAMETERS: Dict[str, LutParameter] = {p.key: p for p in [
     LutParameter("gds", ("gds",), "Output conductance (S)"),
     LutParameter("vth", ("vth",), "Threshold voltage (V)"),
     LutParameter("vdsat", ("vdsat", "vdss"), "Drain saturation voltage (V)"),
-    LutParameter("cgg", ("cgg",), "Gate capacitance (F)"),
-    LutParameter("cgs", ("cgs",), "Gate-source capacitance (F)"),
-    LutParameter("cgd", ("cgd",), "Gate-drain capacitance (F)"),
-    LutParameter("cdd", ("cdd",), "Drain self-capacitance (F)"),
+    LutParameter("cgg", ("cgg",), "Intrinsic gate capacitance, overlaps excluded (F)"),
+    LutParameter("cgs", ("cgs",), "Intrinsic gate-source capacitance (F)"),
+    LutParameter("cgd", ("cgd",), "Intrinsic gate-drain capacitance (F)"),
+    LutParameter("cdd", ("cdd",), "Intrinsic drain self-capacitance (F)"),
     LutParameter("sid", ("sid",), "White drain-current noise (A^2/Hz)"),
     LutParameter("sfl", ("sfl",), "Flicker drain-current noise at 1 Hz (A^2/Hz)"),
     LutParameter("rg", ("rg",), "Gate resistance (Ohm)"),
     # Induced gate noise is tiny for one finger (1e-43 .. 1e-38): below the
     # float32 normal range, so it is stored in float64.
-    LutParameter("sig", ("sig",), "Induced gate noise coefficient (PSP sig)", "float64"),
+    # PSP evaluates sig at 1 kHz (its OP description says 1 Hz): S_ig(f) = sig * (f / 1 kHz)^2.
+    LutParameter("sig", ("sig",), "Induced gate noise at 1 kHz (A^2/Hz, PSP sig)", "float64"),
     LutParameter("cigid", ("cigid",), "Gate-drain noise correlation (PSP cigid)"),
     # Overlap and junction capacitances. PSP keeps them out of cgg/cgs/cgd/cdd,
     # which are intrinsic only; the gate's total is cgg + cgsol + cgdol.

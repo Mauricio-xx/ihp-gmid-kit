@@ -3,7 +3,8 @@
 IHP SG13G2 Design Charts Generator
 
 Generates the 4 fundamental gm/ID design methodology charts:
-1. Transit Frequency (fT) vs gm/ID
+1. Transit Frequency (fT) vs gm/ID (intrinsic, gm / (2 pi cgg); the overlap
+   capacitances cgsol and cgdol are not included, see docs/rf-capacitance-and-noise.md)
 2. Intrinsic Gain (gm/gds) vs gm/ID
 3. Current Density (ID/W) vs gm/ID
 4. Transconductance Density (gm/W) vs gm/ID
