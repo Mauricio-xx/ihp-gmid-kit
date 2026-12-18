@@ -1,8 +1,10 @@
 """Inductively degenerated common-source stage: input match and noise factor.
 
-Plain numbers in, numbers out, like the rest of the noise layer: no LUT, SPICE,
-frequency or technology constant. Every value is an argument, already scaled to
-the design (all device values are those of the whole input device).
+Plain numbers in, numbers out, like the rest of the noise layer: no LUT, SPICE or
+technology constant. The one fixed frequency is SIG_REFERENCE_HZ, the 1 kHz at which
+PSP evaluates sig; it is a model convention, not a design value. Every other value
+is an argument, already scaled to the design (all device values are those of the
+whole input device).
 
 Network, solved exactly at one frequency (a nodal solve of 2 to 4 nodes):
 
@@ -66,6 +68,13 @@ def _require(condition: bool, message: str) -> None:
 @dataclass(frozen=True)
 class IldDevice:
     """Input device at its operating point, scaled to the design width.
+
+    c_gs and c_gd are the total small-signal capacitances, overlaps included, not
+    the table's intrinsic cgs and cgd. From the table keys: c_gd = cgd + cgdol and
+    c_gs = (cgg + cgsol + cgdol) - c_gd. Passing cgg or cgs alone undercounts the
+    input capacitance several times over. For an rfmode=1 cell take them from an AC
+    run of the cell instead: c_gd = C_gd and c_gs = C_in - C_gd (see
+    docs/rf-capacitance-and-noise.md).
 
     s_ig_1khz is the induced gate noise at 1 kHz (A^2/Hz); c_corr is the imaginary
     part of the gate-drain noise correlation coefficient.
@@ -264,7 +273,13 @@ def required_branch_impedance(
     C_p fixed this is the first step of sizing: it sets what the device must provide.
     z_target defaults to r_s (a conjugate match to a real source).
     """
+    _require(frequency > 0, f"frequency must be positive, got {frequency}")
     w = 2 * math.pi * frequency
     target = network.r_s if z_target is None else z_target
     z_node = target - network.r_lg - 1j * w * network.l_g
-    return complex(1 / (1 / z_node - 1j * w * network.c_p))
+    _require(z_node != 0, "z_target equals the series L_g branch (R_lg + j w L_g): "
+             "the device branch would have to be a short at the gate node")
+    y_branch = 1 / z_node - 1j * w * network.c_p
+    _require(y_branch != 0, "C_p alone already gives z_target at the gate node: "
+             "the device branch would have to be an open circuit")
+    return complex(1 / y_branch)

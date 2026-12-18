@@ -244,6 +244,14 @@ class ValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             rf_ild.analyse(DEVICE, NETWORK, 0.0)
 
+    def test_branch_impedance_inputs_rejected(self):
+        with self.assertRaises(ValueError):
+            rf_ild.required_branch_impedance(NETWORK, 0.0)
+        frequency = 1e9
+        series = NETWORK.r_lg + 1j * 2 * math.pi * frequency * NETWORK.l_g
+        with self.assertRaises(ValueError):
+            rf_ild.required_branch_impedance(NETWORK, frequency, z_target=series)
+
 
 if __name__ == "__main__":
     unittest.main()

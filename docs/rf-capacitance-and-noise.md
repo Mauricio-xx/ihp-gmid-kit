@@ -137,4 +137,8 @@ common-source stage (coils with their losses, gate resistance, pad capacitance, 
 cascode) at one frequency and returns the input impedance, S11 and the noise factor with
 each source's share. It takes plain numbers, so the values above go in as measured: the
 AC capacitances of an RF cell, `rg / m` for m parallel cells, `sid`, `sig` and `cigid`
-scaled to the design. It does not include the substrate-network noise or the load.
+scaled to the design. Its `c_gs` and `c_gd` are totals, overlaps included. From the table,
+`c_gd = cgd + cgdol` and `c_gs = (cgg + cgsol + cgdol) - c_gd`; passing `cgg` or `cgs`
+alone undercounts the input capacitance several times over (about 4 times on the default
+1 um device above). For an rfmode=1 cell use the AC values: `c_gd = C_gd` and
+`c_gs = C_in - C_gd`. It does not include the substrate-network noise or the load.
