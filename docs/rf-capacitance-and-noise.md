@@ -57,18 +57,22 @@ With `rfmode=1` the model card switches to the RF parameter set. Among other cha
 turns on PSP's non-quasi-static option (`swnqs = 'rfmode * 5.0'`, line 313 of
 `sg13g2_moslv_parm.lib` for the NMOS RF model) and changes the overlap terms. The OP
 capacitances it reports then no longer add up to the small-signal ones. On the same 10 um
-cell at rfmode=1, `cgg` drops to 1.16 fF and the gate total from the table is 13.7 fF,
-while the AC input capacitance is 16.7 fF: the table is 17 % low, at 10 MHz as at 5 GHz.
-The drain total is about 15 % low as well. The gate-drain value (`cgd + cgdol`) still agrees.
+cell at rfmode=1, `cgg` drops to 1.16 fF (3.63 fF at rfmode=0) and the gate total from the
+table is 13.7 fF, while the AC input capacitance is 16.7 fF: the table is 17.5 % low, from
+10 MHz to 5 GHz. The drain total is 14 to 16 % low as well. The gate-drain value
+(`cgd + cgdol`) still agrees.
 
 For an RF cell, take the capacitances from an AC run of the unit cell itself: the cell with
 an AC source on the gate, drain and source held by DC sources (AC ground), and
 
     C_in = Im(Y_gg) / (2 pi f),   C_gd = -Im(Y_gd) / (2 pi f)
 
-read from the source currents at the design frequency. In ngspice:
+read from the source currents at the design frequency. In ngspice, with the PDK's
+`.spiceinit` (it puts the model folder on the source path):
 
 ```
+* AC input capacitance of an RF cell
+.lib cornerMOSlv.lib mos_tt
 Vg g 0 dc 0.6 ac 1
 Vd d 0 dc 0.6
 X1 d g 0 0 sg13_lv_nmos w=10u l=0.13u ng=10 m=1 rfmode=1
@@ -77,6 +81,7 @@ ac lin 1 1e9 1e9
 let cin = imag(-i(vg)) / (2*pi*1e9)
 print cin
 .endc
+.end
 ```
 
 Moving the AC source to the drain gives `C_gd` from the gate current and the drain total
@@ -97,7 +102,11 @@ On the 10 um cell at rfmode=1, the short-circuit drain noise at 1 GHz from an ng
 `sid` = 2.5e-23 A^2/Hz (about 15 %). At rfmode=0 these sources are zero. To size an RF stage,
 run ngspice `noise` on the cell or the stage and read the per-source contributions
 (`print all` in the noise plot lists them by name, for example
-`onoise_n.x1.nsg13_lv_nmos_rbulk`).
+`onoise_n.x1.nsg13_lv_nmos_rbulk`). For the drain current, hold the drain with a DC
+source and sense its current with a 1 ohm current-controlled voltage source, whose output
+node is then the noise output. ngspice prints root spectral densities (V/sqrt(Hz)) unless
+`set sqrnoise` is given before the run; with it, the values are power densities that
+compare directly with `sid` in A^2/Hz.
 
 ## Induced gate noise: sig is the value at 1 kHz
 
